@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  
+  firstName    String?
+  lastName     String?
+  patronymic   String?
+  birthDate    DateTime?
+  
+  country      String?
+  citizenship  String?
+  personalEmail String?
+  phone        String?
+
+  role         String   @default("USER")
+
+  status        String    @default("В штате")
+  dismissalDate DateTime?
+  
+  createdById  Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  chatSessions ChatSession[]
+
+  address              AddressData?
+  bankDetails          BankDetails[]
+  orgAssignment        OrganizationalAssignment?
+  contract             Contract?
+  orderData            OrderData?
+  equipment            Equipment[]
+  documents            Document[]
+  vacations            Vacation[]
+  schedules            Schedule[]
+  acts                 Act[]
+
+  participantIn    ChatParticipant[]
+}
+
+model AddressData {
+  id          Int    @id @default(autoincrement())
+  userId      Int    @unique
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  country     String?
+  state       String?
+  city        String?
+  district    String?
+  street      String?
+  houseNumber String?
+  postalCode  String?
+  poBox       String?
+}
+
+model BankDetails {
+  id              Int    @id @default(autoincrement())
+  userId          Int
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  bankDetailsType String?
+  bankKey         String?
+  accountNumber   String?
+  paymentMethod   String?
+}
+
+model OrganizationalAssignment {
+  id                 Int    @id @default(autoincrement())
+  userId             Int    @unique
+  user               User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  section            String?
+  businessArea       String?
+  employeeCategory   String?
+  employeeGroup      String?
+  payrollArea        String?
+  position           String?
+}
+
+model Equipment {
+  id            Int       @id @default(autoincrement())
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  equipmentType String?
+  modelName     String?
+  inventoryNum  String?
+  issueDate     DateTime?
+  returnDate    DateTime?
+  status        String?
+  comments      String?
+}
+
+model Document {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  docType      String?
+  docNumber    String?
+  issueDate    DateTime?
+  issuedBy     String?
+  fileUrl      String?
+}
+
+model Vacation {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  vacationType String?
+  startDate    DateTime?
+  endDate      DateTime?
+  fileUrl      String?
+}
+
+model Schedule {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  dayName     String?
+  startTime   String?
+  endTime     String?
+  isDayOff    Boolean   @default(false)
+}
+
+model Act {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  project     String?
+  period      String?
+  tzNumber    String?
+  tzDate      DateTime?
+  actNumber   String?
+  actDate     DateTime?
+  days        String?
+  description String?
+  link        String?
+}
+
+model Contract {
+  id           Int       @id @default(autoincrement())
+  userId       Int       @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  startDate    DateTime?
+  endDate      DateTime?
+  contractType String?
+}
+
+model OrderData {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  orderNumber String?
+  orderDate   DateTime?
+  isSigned    Boolean   @default(false)
+  location    String?
+}
+
+model ChatSession {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title     String?
+
+  clarifierEnabled Boolean @default(false)
+  abapEnabled      Boolean @default(false)
+  sapVersion       String?
+
+  sapLogonEnabled  Boolean @default(false)
+  sapHost          String?
+  sapClient        String?
+  sapUsername      String?
+  sapPassword      String?
+
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  shareInvites     ChatShareInvite[]
+  participants     ChatParticipant[]
+
+  messages  ChatMessage[]
+}
+
+model ChatMessage {
+  id            Int         @id @default(autoincrement())
+  sessionId     Int
+  session       ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  role          String
+  content       String
+  attachments   String?
+
+  type          String      @default("text")
+  meta          String?
+
+  createdAt     DateTime    @default(now())
+}
+
+model ChatShareInvite {
+  id        Int         @id @default(autoincrement())
+  sessionId Int
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  token     String      @unique
+  createdAt DateTime    @default(now())
+}
+
+model ChatParticipant {
+  id        Int         @id @default(autoincrement())
+  sessionId Int
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime    @default(now())
+
+  @@unique([sessionId, userId])
+}

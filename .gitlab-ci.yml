@@ -1,0 +1,42 @@
+stages:
+  - build
+  - deploy
+
+build_project:
+  stage: build
+  only:
+    - master
+  variables:
+    DATABASE_URL: "file:./prisma/.shadow.db"
+  script:
+    - npm ci
+    - npx prisma generate
+    - npm run build
+    - npx prisma migrate diff
+        --from-migrations ./prisma/migrations
+        --to-schema-datamodel ./prisma/schema.prisma
+        --shadow-database-url "file:./prisma/.shadow.db"
+        --exit-code
+  artifacts:
+    paths:
+      - dist/
+      - package.json
+      - package-lock.json
+      - prisma/
+      - deploy/
+
+deploy_project:
+  stage: deploy
+  only:
+    - master
+  script:
+    - rm -rf /var/www/z_api/dist
+    - cp -r dist package.json package-lock.json prisma /var/www/z_api/
+    - cp $ENV_FILE /var/www/z_api/.env
+    - cd /var/www/z_api
+    - npm ci --omit=dev
+    - npx prisma generate
+    - npx prisma migrate deploy
+    - pm2 delete z_api || true
+    - pm2 start dist/src/main.js --name "z_api"
+    - pm2 save
